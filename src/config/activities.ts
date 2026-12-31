@@ -10,6 +10,7 @@ export interface Field {
   options?: string[]
   required?: boolean
   placeholder?: string
+  rows?: number            // textarea height
   of?: string              // pace: key of the distance field
   per?: string             // pace: key of the duration field
 }
@@ -23,7 +24,7 @@ export interface Activity {
   summary: (row: Record<string, string | number>) => string
 }
 
-export const USER_NAME = 'Siyuan'
+export const USER_NAME = 'MH'
 
 // ---- helpers ----
 export const todayISO = () => new Date().toLocaleDateString('en-CA') // YYYY-MM-DD, local time
@@ -44,6 +45,17 @@ export const fmtPace = (secPerKm: number) => {
 
 // ---- activity definitions: add swimming etc. here ----
 export const activities: Activity[] = [
+  {
+    id: 'daily', label: 'Daily record', emoji: '📝', tab: 'Daily record',
+    fields: [
+      { key: 'date', label: 'Date', type: 'date' },
+      { key: 'notes', label: 'Notes', type: 'textarea', rows: 14, required: true, placeholder: 'How was your day?' },
+    ],
+    summary: (r) => {
+      const n = String(r['Notes'] || '').replace(/\s+/g, ' ')
+      return n.length > 30 ? n.slice(0, 30) + '…' : n
+    },
+  },
   {
     id: 'run', label: 'Run', emoji: '🏃', tab: 'Runs',
     fields: [

@@ -100,7 +100,7 @@ function Control({ f, v, set }: { f: Field; v: Vals; set: (k: string, x: any) =>
       return <input value={x} required={f.required} placeholder={f.placeholder}
         onChange={(e) => set(f.key, e.target.value)} />
     case 'textarea':
-      return <textarea rows={4} value={x} placeholder={f.placeholder}
+      return <textarea rows={f.rows ?? 4} value={x} required={f.required} placeholder={f.placeholder}
         onChange={(e) => set(f.key, e.target.value)} />
     case 'select':
       return (
