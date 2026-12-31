@@ -35,7 +35,13 @@ h2 { font-size: 0.8rem; color: var(--muted); margin: 24px 0 8px; font-weight: 60
 .tile:active { border-color: var(--c); }
 .iconline { display: inline-flex; align-items: center; gap: 6px; }
 .ghost { display: inline-flex; align-items: center; justify-content: center; }
-.form { --accent-soft: color-mix(in srgb, var(--accent) 10%, transparent); }
+.form {
+  --accent-soft: color-mix(in srgb, var(--accent) 10%, transparent);
+  /* Text box tint. To revert, use: --field-bg: var(--card);
+     For a stronger or weaker tint, change the 9% below. */
+  --field-bg: color-mix(in srgb, var(--accent) 9%, white);
+}
+.form input, .form textarea, .form select { background: var(--field-bg); }
 .form .bar h1 { flex: 1; margin-left: 4px; }
 
 .field { display: block; margin-bottom: 16px; }

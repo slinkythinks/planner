@@ -95,6 +95,7 @@ export const activities: Activity[] = [
     id: 'strength', label: 'Exercise', icon: Dumbbell, color: '#ea580c', tab: 'Strength',
     fields: [
       { key: 'date', label: 'Date', type: 'date' },
+      { key: 'goals', label: 'Goals', type: 'hint', lines: ['自律养成早睡早起', '1. 每天走路拉伸', '2. 每星期跑三次', '3. 每周3次力量训练'] },
       { key: 'exercises', label: 'Exercises', type: 'sets' },
       { key: 'notes', label: 'Notes', type: 'textarea' },
     ],
