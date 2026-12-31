@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, ChevronLeft, ChevronRight, Search } from 'lucide-react'
+import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Search } from 'lucide-react'
 import { activities, Activity } from '../config/activities'
 import { fetchEntries, Row } from '../lib/api'
 
@@ -151,10 +151,13 @@ function ListView({ a }: { a: Activity }) {
             {g.items.map(({ r, i }) => {
               const d = describe(a, r)
               return (
-                <button key={i} className="arow" onClick={() => setOpen(open === i ? null : i)}>
+                <button key={i} className="arow" aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)}>
                   <div className="arow-top">
                     <strong>{d.title}</strong>
-                    <span className="muted">{fmtDate(dateOf(a, r))}</span>
+                    <span className="arow-right">
+                      <span className="muted">{fmtDate(dateOf(a, r))}</span>
+                      {d.body && <ChevronDown size={18} className={`chev${open === i ? ' open' : ''}`} />}
+                    </span>
                   </div>
                   {d.sub && <div className="muted">{d.sub}</div>}
                   {open === i && d.body && <div className="pre arow-body">{d.body}</div>}

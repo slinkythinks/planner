@@ -162,4 +162,7 @@ button, .tile, .switch { transition: background 0.12s, border-color 0.12s, filte
 }
 .arow-top { display: flex; justify-content: space-between; gap: 8px; }
 .arow-body { margin-top: 8px; font-size: 14px; }
+.arow-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.chev { color: var(--c, #64748b); transition: transform 0.2s; }
+.chev.open { transform: rotate(180deg); }
 @media (hover: hover) { .arow:hover, .cal-day:hover:not(.sel) { background: #f1f5f9; } }
