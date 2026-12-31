@@ -20,6 +20,17 @@ export async function postEntry(e: Entry, pass: string) {
   if (!json.ok) throw new Error(json.error || 'Save failed')
 }
 
+export async function deleteEntry(id: string, tab: string, pass: string) {
+  if (!SCRIPT_URL) throw new Error('VITE_SCRIPT_URL is not set')
+  const res = await fetch(SCRIPT_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ pass, action: 'delete', id, tab }),
+  })
+  const json = await res.json()
+  if (!json.ok) throw new Error(json.error || 'Delete failed')
+}
+
 export interface MonthTotal { month: string; runs: number; km: number }
 
 export async function fetchRunTotals(pass: string): Promise<MonthTotal[]> {
