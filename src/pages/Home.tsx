@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Settings as SettingsIcon, Footprints, Clock, Check, CheckCircle2, Trash2, Pencil } from 'lucide-react'
+import { Settings as SettingsIcon, Footprints, Clock, Check, CheckCircle2, Trash2, Pencil, Archive } from 'lucide-react'
 import { activities, USER_NAME } from '../config/activities'
 import { flush, pending, recent, deleteRecent, Recent } from '../lib/queue'
 import { fetchRunTotals, MonthTotal } from '../lib/api'
@@ -60,6 +60,10 @@ export default function Home({ onOpen, onEdit, toast }: {
             {a.label}
           </button>
         ))}
+        <button className="tile" style={{ '--c': '#64748b' } as React.CSSProperties} onClick={() => onOpen('archive')}>
+          <span className="chip"><Archive size={28} /></span>
+          Archive
+        </button>
       </div>
 
       {(() => {

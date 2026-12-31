@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import Home from './pages/Home'
 import Settings from './pages/Settings'
+import Archive from './pages/Archive'
 import EntryForm from './components/EntryForm'
 import { activities } from './config/activities'
 import { flush, Recent } from './lib/queue'
@@ -25,6 +26,7 @@ export default function App() {
 
   const activity = activities.find((a) => a.id === view)
 
+  if (view === 'archive') return <Archive onBack={() => setView('home')} />
   if (view === 'settings') return <Settings onBack={() => setView('home')} />
   if (activity)
     return (

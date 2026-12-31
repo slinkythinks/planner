@@ -53,3 +53,14 @@ export async function fetchRunTotals(pass: string): Promise<MonthTotal[]> {
   if (!json.ok) throw new Error(json.error || 'Could not load totals')
   return json.totals
 }
+
+export type Row = Record<string, any>
+
+export async function fetchEntries(tab: string, pass: string): Promise<Row[]> {
+  if (!SCRIPT_URL) throw new Error('VITE_SCRIPT_URL is not set')
+  const res = await fetch(`${SCRIPT_URL}?action=entries&tab=${encodeURIComponent(tab)}&pass=${encodeURIComponent(pass)}`)
+  const json = await res.json()
+  if (!json.ok) throw new Error(json.error || 'Could not load entries')
+  if (!Array.isArray(json.rows)) throw new Error('Script is out of date: redeploy Code.gs')
+  return json.rows
+}
