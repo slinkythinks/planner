@@ -116,7 +116,11 @@ button { font-family: inherit; font-size: 1rem; cursor: pointer; }
 .toast .tick { color: #16a34a; animation: tick-pop 0.4s ease-out 0.1s both; }
 @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 20px); } to { opacity: 1; transform: translate(-50%, 0); } }
 @keyframes tick-pop { 0% { transform: scale(0); } 70% { transform: scale(1.25); } 100% { transform: scale(1); } }
-.recent { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.recent { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.recent > :first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.recent > :last-child { flex-shrink: 0; }
+.recent .ghost { padding: 8px 10px; }
+@media (max-width: 420px) { .recent > .iconline > .muted { display: none; } }
 .ok { color: var(--accent); } .bad { color: var(--bad); }
 
 /* Hover feedback (mouse only, so it never sticks on touch screens) */
