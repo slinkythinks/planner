@@ -1,8 +1,8 @@
-import { LucideIcon, NotebookPen, Footprints, Dumbbell, BookOpen, Mountain } from 'lucide-react'
+import { LucideIcon, NotebookPen, Footprints, Dumbbell, BookOpen, Mountain, Clapperboard } from 'lucide-react'
 
 export type FieldType =
   | 'date' | 'number' | 'text' | 'textarea' | 'select'
-  | 'rating' | 'duration' | 'pace' | 'sets' | 'weekday' | 'paceInput' | 'toggle'
+  | 'rating' | 'duration' | 'pace' | 'sets' | 'weekday' | 'paceInput' | 'toggle' | 'photos'
 
 export interface Field {
   key: string
@@ -20,6 +20,8 @@ export interface Field {
   captionWhen?: string
   of?: string              // pace: key of the distance field; end date: key of the start date
   per?: string             // pace: key of the duration field
+  max?: number             // photos: most photos per entry
+  px?: number              // photos: longest edge after shrinking
 }
 
 export interface Activity {
@@ -58,6 +60,7 @@ export const activities: Activity[] = [
     fields: [
       { key: 'date', label: 'Date', type: 'date' },
       { key: 'notes', label: 'Notes', type: 'textarea', rows: 14, required: true, placeholder: 'How was your day?' },
+      { key: 'photos', label: 'Photos', type: 'photos', max: 3, px: 1600 },
     ],
     summary: (r) => {
       const n = String(r['Notes'] || '').replace(/\s+/g, ' ')
@@ -74,11 +77,12 @@ export const activities: Activity[] = [
       { key: 'effort', label: 'Effort (1-5)', type: 'rating' },
       { key: 'route', label: 'Route', type: 'text', default: 'Sutton Loop' },
       { key: 'notes', label: 'Notes', type: 'textarea' },
+      { key: 'photos', label: 'Photos', type: 'photos', max: 1, px: 1200 },
     ],
     summary: (r) => `${r['Distance (km)']} km${r['Pace (min/km)'] ? ' @ ' + r['Pace (min/km)'] + '/km' : ''}`,
   },
   {
-    id: 'strength', label: 'Strength', icon: Dumbbell, color: '#ea580c', tab: 'Strength',
+    id: 'strength', label: 'Exercise', icon: Dumbbell, color: '#ea580c', tab: 'Strength',
     fields: [
       { key: 'date', label: 'Date', type: 'date' },
       { key: 'name', label: 'Session', type: 'text', placeholder: 'e.g. Push day' },
@@ -95,6 +99,7 @@ export const activities: Activity[] = [
       { key: 'date', label: 'Date finished', type: 'date' },
       { key: 'rating', label: 'Rating (1-5)', type: 'rating' },
       { key: 'notes', label: 'Notes', type: 'textarea', placeholder: 'What did you think?' },
+      { key: 'photos', label: 'Photos', type: 'photos', max: 1, px: 1200 },
     ],
     summary: (r) => String(r['Title']),
   },
@@ -106,6 +111,16 @@ export const activities: Activity[] = [
       { key: 'date', label: 'Start date', type: 'date', caption: 'Day & date', captionOn: 'Start day', captionWhen: 'multi' },
       { key: 'end', label: 'End date', type: 'date', caption: 'End day', showIf: 'multi', of: 'date' },
       { key: 'notes', label: 'Notes', type: 'textarea', rows: 8, placeholder: 'Where, how far, who with…' },
+      { key: 'photos', label: 'Photos', type: 'photos', max: 3, px: 1600 },
+    ],
+    summary: (r) => String(r['Title']),
+  },
+  {
+    // No date field: the script stamps "Logged at" on every row, which is the date recorded
+    id: 'ent', label: 'Entertainment', icon: Clapperboard, color: '#ca8a04', tab: 'Entertainment',
+    fields: [
+      { key: 'title', label: 'Title', type: 'text', required: true, placeholder: 'Show or film' },
+      { key: 'notes', label: 'Notes', type: 'textarea', rows: 8, placeholder: 'What did you think?' },
     ],
     summary: (r) => String(r['Title']),
   },

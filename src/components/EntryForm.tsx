@@ -1,10 +1,58 @@
 import { useState } from 'react'
-import { ArrowLeft, X } from 'lucide-react'
+import { ArrowLeft, X, Camera } from 'lucide-react'
 import { Activity, Field, todayISO, durSeconds, fmtDur, fmtPace, dayName } from '../config/activities'
 import { enqueue, flush, updateRecent } from '../lib/queue'
+import { driveUrl } from '../components/Photos'
 
 type Vals = Record<string, any>
-type Ex = { name: string; sets: { reps: string; weight: string }[] }
+type Ex = { name: string; duration: string }
+// A photo is either already in Drive ({ id }) or new and waiting to upload ({ data })
+type Photo = { id?: string; data?: string }
+
+// Shrinks an image file to a JPEG data URL with the given longest edge
+async function shrink(file: File, px: number): Promise<string> {
+  const bmp = await createImageBitmap(file)
+  const k = Math.min(1, px / Math.max(bmp.width, bmp.height))
+  const c = document.createElement('canvas')
+  c.width = Math.round(bmp.width * k)
+  c.height = Math.round(bmp.height * k)
+  c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height)
+  return c.toDataURL('image/jpeg', 0.8)
+}
+
+function PhotoPicker({ f, value, onChange }: { f: Field; value: Photo[]; onChange: (v: Photo[]) => void }) {
+  const [busy, setBusy] = useState(false)
+  const max = f.max ?? 1
+  async function pick(e: React.ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(e.target.files || []).slice(0, max - value.length)
+    e.target.value = ''
+    if (!files.length) return
+    setBusy(true)
+    try {
+      const added = await Promise.all(files.map(async (file) => ({ data: await shrink(file, f.px ?? 1200) })))
+      onChange([...value, ...added])
+    } finally { setBusy(false) }
+  }
+  return (
+    <div>
+      <div className="thumbs">
+        {value.map((p, i) => (
+          <span className="ph form-ph" key={i}>
+            <img src={p.data || driveUrl(p.id!, 300)} alt="" />
+            <button type="button" className="ph-x" aria-label="Remove photo"
+              onClick={() => onChange(value.filter((_, n) => n !== i))}><X size={14} /></button>
+          </span>
+        ))}
+      </div>
+      {value.length < max && (
+        <label className="ghost photo-add">
+          <Camera size={18} /> {busy ? 'Preparing…' : max > 1 ? `Add photos (up to ${max})` : 'Add photo'}
+          <input type="file" accept="image/*" multiple={max > 1} hidden onChange={pick} />
+        </label>
+      )}
+    </div>
+  )
+}
 
 const initial = (a: Activity): Vals =>
   Object.fromEntries(
@@ -14,7 +62,8 @@ const initial = (a: Activity): Vals =>
         : f.type === 'date' ? todayISO()
         : f.type === 'duration' ? { h: '', m: '', s: '' }
         : f.type === 'paceInput' ? { m: '', s: '' }
-        : f.type === 'sets' ? [{ name: '', sets: [{ reps: '', weight: '' }] }]
+        : f.type === 'sets' ? [{ name: '', duration: '' }]
+        : f.type === 'photos' ? []
         : f.type === 'rating' ? 0
         : f.type === 'select' ? f.options![0]
         : f.default ?? '',
@@ -33,6 +82,8 @@ function serialize(a: Activity, v: Vals) {
       const d = +v[f.of!], s = durSeconds(v[f.per!])
       out[f.label] = d > 0 && s > 0 ? fmtPace(s / d) : ''
     }
+    else if (f.type === 'photos') // only photos already in Drive; the script appends new uploads
+      out[f.label] = (x as Photo[]).filter((p) => p.id).map((p) => p.id).join(',')
     else if (f.type === 'weekday') out[f.label] = dayName(v[f.of!])
     else if (f.type === 'paceInput')
       out[f.label] = x.m !== '' || x.s !== '' ? `${+x.m || 0}:${String(+x.s || 0).padStart(2, '0')}` : ''
@@ -41,7 +92,7 @@ function serialize(a: Activity, v: Vals) {
     else if (f.type === 'sets')
       out[f.label] = (x as Ex[])
         .filter((e) => e.name.trim())
-        .map((e) => `${e.name.trim()}: ${e.sets.filter((s) => s.reps !== '').map((s) => `${s.reps}×${s.weight || 0}`).join(', ')}`)
+        .map((e) => (e.duration?.trim() ? `${e.name.trim()}: ${e.duration.trim()} mins` : e.name.trim()))
         .join('\n')
     else out[f.label] = typeof x === 'string' ? x.trim() : x
   }
@@ -51,36 +102,26 @@ function serialize(a: Activity, v: Vals) {
 function SetEditor({ value, onChange }: { value: Ex[]; onChange: (v: Ex[]) => void }) {
   const names: string[] = JSON.parse(localStorage.getItem('exerciseNames') || '[]')
   const upd = (i: number, ex: Ex) => onChange(value.map((e, j) => (j === i ? ex : e)))
-  const setSet = (i: number, k: number, patch: object) =>
-    upd(i, { ...value[i], sets: value[i].sets.map((s, n) => (n === k ? { ...s, ...patch } : s)) })
   return (
     <div>
       <datalist id="ex-names">{names.map((n) => <option key={n} value={n} />)}</datalist>
       {value.map((ex, i) => (
         <div className="card" key={i}>
-          <input list="ex-names" placeholder="Exercise (e.g. Squat)" value={ex.name}
+          <input list="ex-names" placeholder="Exercise title" value={ex.name}
             onChange={(e) => upd(i, { ...ex, name: e.target.value })} />
-          {ex.sets.map((s, k) => (
-            <div className="setrow" key={k}>
-              <span className="muted">{k + 1}</span>
-              <input inputMode="numeric" placeholder="reps" value={s.reps}
-                onChange={(e) => setSet(i, k, { reps: e.target.value })} />
-              <span className="muted">×</span>
-              <input inputMode="decimal" placeholder="kg" value={s.weight}
-                onChange={(e) => setSet(i, k, { weight: e.target.value })} />
-              <button type="button" className="ghost small" aria-label="Remove set"
-                onClick={() => upd(i, { ...ex, sets: ex.sets.filter((_, n) => n !== k) })}><X size={16} /></button>
-            </div>
-          ))}
-          <button type="button" className="ghost"
-            onClick={() => {
-              const last = ex.sets[ex.sets.length - 1] || { reps: '', weight: '' }
-              upd(i, { ...ex, sets: [...ex.sets, { ...last }] })
-            }}>+ Add set (copies last)</button>
+          <div className="row" style={{ marginTop: 8 }}>
+            <input inputMode="decimal" className="dur" placeholder="30" value={ex.duration ?? ''}
+              onChange={(e) => upd(i, { ...ex, duration: e.target.value.replace(',', '.').replace(/[^0-9.]/g, '') })} />
+            <span className="muted">mins</span>
+            {value.length > 1 && (
+              <button type="button" className="ghost small" aria-label="Remove exercise"
+                onClick={() => onChange(value.filter((_, n) => n !== i))}><X size={16} /></button>
+            )}
+          </div>
         </div>
       ))}
       <button type="button" className="ghost"
-        onClick={() => onChange([...value, { name: '', sets: [{ reps: '', weight: '' }] }])}>
+        onClick={() => onChange([...value, { name: '', duration: '' }])}>
         + Add exercise
       </button>
     </div>
@@ -162,6 +203,8 @@ function Control({ f, v, set }: { f: Field; v: Vals; set: (k: string, x: any) =>
     }
     case 'sets':
       return <SetEditor value={x} onChange={(n) => set(f.key, n)} />
+    case 'photos':
+      return <PhotoPicker f={f} value={x} onChange={(n) => set(f.key, n)} />
     case 'toggle':
       return (
         <button type="button" role="switch" aria-checked={!!x}
@@ -188,8 +231,10 @@ export default function EntryForm({ activity, editing, onBack, onSaved }: {
     setError('')
     const data = serialize(activity, v)
     const summary = `${activity.label}: ${activity.summary(data)}`
+    const pf = activity.fields.find((f) => f.type === 'photos')
+    const newPhotos: string[] = pf ? (v[pf.key] as Photo[]).filter((p) => p.data).map((p) => p.data!) : []
     if (editing) {
-      try { await updateRecent(editing.id, editing.tab, data, summary, v) }
+      try { await updateRecent(editing.id, editing.tab, data, summary, v, newPhotos) }
       catch (err) { setError((err as Error).message); setSaving(false); return }
       onSaved(`${activity.label} updated`)
       return
@@ -208,6 +253,7 @@ export default function EntryForm({ activity, editing, onBack, onSaved }: {
       createdAt: new Date().toISOString(),
       activityId: activity.id,
       values: v,
+      photos: newPhotos,
     })
     flush() // fire and forget; stays queued if offline
     onSaved(`${activity.label} saved`)
@@ -258,7 +304,7 @@ export default function EntryForm({ activity, editing, onBack, onSaved }: {
           )
         }
         // A <label> forwards stray clicks to its first button, which selected "1" on the rating
-        const Wrap = f.type === 'rating' || f.type === 'sets' || f.type === 'toggle' ? 'div' : 'label'
+        const Wrap = ['rating', 'sets', 'toggle', 'photos'].includes(f.type) ? 'div' : 'label'
         return (
           <Wrap className="field" key={f.key}>
             <span className="lbl">{f.label}</span>

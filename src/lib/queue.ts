@@ -25,9 +25,12 @@ export function recent(): Recent[] {
     return Array.isArray(r) ? r : []
   } catch { return [] }
 }
-function remember(e: Entry) {
+function remember(e: Entry, photoIds: string[]) {
+  // keep only Drive IDs locally; the raw image data would overflow localStorage
+  const values = e.values && 'photos' in e.values
+    ? { ...e.values, photos: photoIds.map((id) => ({ id })) } : e.values
   const list = [
-    { text: e.summary, at: e.createdAt, id: e.id, tab: e.tab, activityId: e.activityId, values: e.values },
+    { text: e.summary, at: e.createdAt, id: e.id, tab: e.tab, activityId: e.activityId, values },
     ...recent(),
   ].slice(0, 5)
   localStorage.setItem('recent', JSON.stringify(list))
@@ -35,10 +38,12 @@ function remember(e: Entry) {
 
 // Updates the Sheet row first; only then updates the local copy
 export async function updateRecent(
-  id: string, tab: string, data: Record<string, string | number>, summary: string, values: Record<string, any>
+  id: string, tab: string, data: Record<string, string | number>, summary: string, values: Record<string, any>,
+  newPhotos: string[] = []
 ): Promise<void> {
-  await updateEntry(id, tab, data, localStorage.getItem('passphrase') || '')
-  localStorage.setItem('recent', JSON.stringify(recent().map((r) => (r.id === id ? { ...r, text: summary, values } : r))))
+  const ids = await updateEntry(id, tab, data, localStorage.getItem('passphrase') || '', newPhotos)
+  const v = 'photos' in values ? { ...values, photos: ids.map((x) => ({ id: x })) } : values
+  localStorage.setItem('recent', JSON.stringify(recent().map((r) => (r.id === id ? { ...r, text: summary, values: v } : r))))
   ping()
 }
 
@@ -57,9 +62,9 @@ export async function flush(): Promise<void> {
   try {
     const pass = localStorage.getItem('passphrase') || ''
     for (const e of await pending()) {
-      await postEntry(e, pass)
+      const ids = await postEntry(e, pass)
       await (await dbp).delete('queue', e.id)
-      remember(e)
+      remember(e, ids)
       ping()
     }
     localStorage.removeItem('lastError')

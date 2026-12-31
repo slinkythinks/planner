@@ -60,7 +60,7 @@ export default function Home({ onOpen, onEdit, toast }: {
             {a.label}
           </button>
         ))}
-        <button className="tile" style={{ '--c': '#64748b' } as React.CSSProperties} onClick={() => onOpen('archive')}>
+        <button className={'tile' + ((activities.length + 1) % 2 === 1 ? ' wide' : '')} style={{ '--c': '#64748b' } as React.CSSProperties} onClick={() => onOpen('archive')}>
           <span className="chip"><Archive size={28} /></span>
           Archive
         </button>

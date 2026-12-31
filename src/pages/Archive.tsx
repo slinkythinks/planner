@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Search } from 'lucide-react'
+import { ArrowLeft, Camera, ChevronDown, ChevronLeft, ChevronRight, Search } from 'lucide-react'
 import { activities, Activity } from '../config/activities'
 import { fetchEntries, Row } from '../lib/api'
+import { Thumb, Viewer, driveUrl, photoIds } from '../components/Photos'
 
 // Column that holds the date for each activity (the field label in the Sheet)
 const DATE_COL: Record<string, string> = {
   daily: 'Date', run: 'Date', strength: 'Date', book: 'Date finished', trip: 'Start date',
+  ent: 'Logged at', // no date field; use the timestamp the script adds
 }
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -66,6 +68,8 @@ function CalendarView({ a }: { a: Activity }) {
   }
   const cells: (number | null)[] = [...Array(offset).fill(null), ...Array.from({ length: days }, (_, i) => i + 1)]
   const selRows = by[sel] || []
+  const selPhotos = selRows.flatMap((r) => photoIds(r['Photos']))
+  const [view, setView] = useState<{ ids: string[]; i: number } | null>(null)
 
   return (
     <>
@@ -83,6 +87,7 @@ function CalendarView({ a }: { a: Activity }) {
             <button key={i} className={`cal-day${iso === sel ? ' sel' : ''}${iso === today ? ' today' : ''}`} onClick={() => setSel(iso)}>
               {d}
               <span className={`cal-dot${by[iso] ? ' on' : ''}`} />
+              {by[iso]?.some((r) => photoIds(r['Photos']).length) && <Camera size={10} className="cal-cam" />}
             </button>
           )
         })}
@@ -93,6 +98,17 @@ function CalendarView({ a }: { a: Activity }) {
         {selRows.length === 0 && <div className="muted">No entry for this day.</div>}
         {selRows.map((r, i) => <div className="card pre" key={i}>{String(r['Notes'] || '')}</div>)}
       </section>
+      {selPhotos.length > 0 && (
+        <section>
+          <h2>Pictures</h2>
+          <div className="thumbs">
+            {selPhotos.map((id, i) => (
+              <Thumb key={id} src={driveUrl(id, 400)} onClick={() => setView({ ids: selPhotos, i })} />
+            ))}
+          </div>
+        </section>
+      )}
+      {view && <Viewer ids={view.ids} start={view.i} onClose={() => setView(null)} />}
     </>
   )
 }
@@ -122,6 +138,7 @@ function ListView({ a }: { a: Activity }) {
   const { rows, loading, error } = useRows(a)
   const [q, setQ] = useState('')
   const [open, setOpen] = useState<number | null>(null)
+  const [view, setView] = useState<{ ids: string[]; i: number } | null>(null)
 
   const shown = rows
     .map((r, i) => ({ r, i }))
@@ -150,23 +167,37 @@ function ListView({ a }: { a: Activity }) {
             </h2>
             {g.items.map(({ r, i }) => {
               const d = describe(a, r)
+              const pics = photoIds(r['Photos'])
+              const expandable = !!d.body || pics.length > 0
+              const toggle = () => expandable && setOpen(open === i ? null : i)
               return (
-                <button key={i} className="arow" aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)}>
+                // a div, not a button, because the photo thumbnails inside are clickable too
+                <div key={i} className="arow" role="button" tabIndex={0} aria-expanded={open === i}
+                  onClick={toggle} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && toggle()}>
                   <div className="arow-top">
                     <strong>{d.title}</strong>
                     <span className="arow-right">
                       <span className="muted">{fmtDate(dateOf(a, r))}</span>
-                      {d.body && <ChevronDown size={18} className={`chev${open === i ? ' open' : ''}`} />}
+                      {pics.length > 0 && <Camera size={15} className="muted" />}
+                      {expandable && <ChevronDown size={18} className={`chev${open === i ? ' open' : ''}`} />}
                     </span>
                   </div>
                   {d.sub && <div className="muted">{d.sub}</div>}
                   {open === i && d.body && <div className="pre arow-body">{d.body}</div>}
-                </button>
+                  {open === i && pics.length > 0 && (
+                    <div className="thumbs arow-body">
+                      {pics.map((id, n) => (
+                        <Thumb key={id} src={driveUrl(id, 400)} onClick={() => setView({ ids: pics, i: n })} />
+                      ))}
+                    </div>
+                  )}
+                </div>
               )
             })}
           </section>
         )
       })}
+      {view && <Viewer ids={view.ids} start={view.i} onClose={() => setView(null)} />}
     </>
   )
 }

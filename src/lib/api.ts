@@ -8,29 +8,35 @@ export interface Entry {
   createdAt: string
   activityId?: string // kept so a recent entry can be reopened for editing
   values?: Record<string, any> // raw form values
+  photos?: string[]            // new photos as shrunk JPEG data URLs, waiting to upload
 }
 
-export async function updateEntry(id: string, tab: string, data: Record<string, string | number>, pass: string) {
+// Both return the entry's final list of Drive photo IDs
+export async function updateEntry(
+  id: string, tab: string, data: Record<string, string | number>, pass: string, photos: string[] = []
+): Promise<string[]> {
   if (!SCRIPT_URL) throw new Error('VITE_SCRIPT_URL is not set')
   const res = await fetch(SCRIPT_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ pass, action: 'update', id, tab, data }),
+    body: JSON.stringify({ pass, action: 'update', id, tab, data, photos }),
   })
   const json = await res.json()
   if (!json.ok) throw new Error(json.error || 'Update failed')
+  return json.photoIds || []
 }
 
-export async function postEntry(e: Entry, pass: string) {
+export async function postEntry(e: Entry, pass: string): Promise<string[]> {
   if (!SCRIPT_URL) throw new Error('VITE_SCRIPT_URL is not set')
   // text/plain avoids a CORS preflight, which Apps Script cannot answer
   const res = await fetch(SCRIPT_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ pass, id: e.id, tab: e.tab, data: e.data }),
+    body: JSON.stringify({ pass, id: e.id, tab: e.tab, data: e.data, photos: e.photos || [] }),
   })
   const json = await res.json()
   if (!json.ok) throw new Error(json.error || 'Save failed')
+  return json.photoIds || []
 }
 
 export async function deleteEntry(id: string, tab: string, pass: string) {
