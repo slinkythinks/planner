@@ -1,6 +1,6 @@
 export type FieldType =
   | 'date' | 'number' | 'text' | 'textarea' | 'select'
-  | 'rating' | 'duration' | 'pace' | 'sets' | 'weekday' | 'paceInput'
+  | 'rating' | 'duration' | 'pace' | 'sets' | 'weekday' | 'paceInput' | 'toggle'
 
 export interface Field {
   key: string
@@ -11,7 +11,12 @@ export interface Field {
   required?: boolean
   placeholder?: string
   rows?: number            // textarea height
-  of?: string              // pace: key of the distance field
+  default?: string         // pre-filled value for text fields
+  showIf?: string          // only show (and save) when this toggle field is on
+  caption?: string         // date fields: replaces the "Day & date" caption
+  captionOn?: string       // date fields: caption used while the captionWhen toggle is on
+  captionWhen?: string
+  of?: string              // pace: key of the distance field; end date: key of the start date
   per?: string             // pace: key of the duration field
 }
 
@@ -64,7 +69,7 @@ export const activities: Activity[] = [
       { key: 'distance', label: 'Distance (km)', type: 'number', unit: 'km', required: true },
       { key: 'pace', label: 'Pace (min/km)', type: 'paceInput' },
       { key: 'effort', label: 'Effort (1-5)', type: 'rating' },
-      { key: 'route', label: 'Route', type: 'text' },
+      { key: 'route', label: 'Route', type: 'text', default: 'Sutton Loop' },
       { key: 'notes', label: 'Notes', type: 'textarea' },
     ],
     summary: (r) => `${r['Distance (km)']} km${r['Pace (min/km)'] ? ' @ ' + r['Pace (min/km)'] + '/km' : ''}`,
@@ -91,15 +96,13 @@ export const activities: Activity[] = [
     summary: (r) => String(r['Title']),
   },
   {
-    id: 'outing', label: 'Outing', emoji: '🥾', tab: 'Outings',
+    id: 'trip', label: 'Trips', emoji: '🥾', tab: 'Trips',
     fields: [
-      { key: 'date', label: 'Date', type: 'date' },
       { key: 'title', label: 'Title', type: 'text', required: true },
-      { key: 'kind', label: 'Type', type: 'select', options: ['Walk', 'Hike', 'Day trip'] },
-      { key: 'location', label: 'Location', type: 'text' },
-      { key: 'distance', label: 'Distance (km)', type: 'number', unit: 'km' },
-      { key: 'time', label: 'Duration', type: 'duration' },
-      { key: 'notes', label: 'Notes', type: 'textarea' },
+      { key: 'multi', label: 'Multi-day trip', type: 'toggle' },
+      { key: 'date', label: 'Start date', type: 'date', caption: 'Day & date', captionOn: 'Start day', captionWhen: 'multi' },
+      { key: 'end', label: 'End date', type: 'date', caption: 'End day', showIf: 'multi', of: 'date' },
+      { key: 'notes', label: 'Notes', type: 'textarea', rows: 8, placeholder: 'Where, how far, who with…' },
     ],
     summary: (r) => String(r['Title']),
   },

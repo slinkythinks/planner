@@ -38,7 +38,47 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--a
 .dur { width: 64px; text-align: center; padding: 14px 6px; }
 .pace { font-size: 1.4rem; font-weight: 700; color: var(--accent); }
 
-.star { background: none; border: none; color: var(--accent); font-size: 2rem; padding: 4px 8px; }
+.datebar { display: flex; gap: 8px; }
+.daybox {
+  flex: 0 0 auto; min-width: 7.5em; display: flex; align-items: center; justify-content: center;
+  background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+  padding: 14px; font-weight: 700; color: var(--accent);
+}
+.datebar input { flex: 1; min-width: 0; }
+
+.switch {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 8px 14px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 12px; color: var(--muted); font-weight: 600;
+}
+.switch .knob {
+  position: relative; width: 46px; height: 26px; border-radius: 13px; background: var(--line); transition: background 0.15s;
+}
+.switch .knob::after {
+  content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--text); transition: transform 0.15s;
+}
+.switch.on { color: var(--accent); border-color: var(--accent); }
+.switch.on .knob { background: var(--accent); }
+.switch.on .knob::after { transform: translateX(20px); background: #04211d; }
+
+.lblrow { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; min-height: 30px; }
+.lblrow .lbl { margin: 0; }
+.switch.mini {
+  width: auto; min-height: 0; padding: 3px 4px 3px 10px; gap: 8px; border-radius: 16px; font-size: 0.8rem;
+}
+.switch.mini .knob { width: 36px; height: 20px; border-radius: 10px; }
+.switch.mini .knob::after { top: 2px; left: 2px; width: 16px; height: 16px; }
+.switch.mini.on .knob::after { transform: translateX(16px); }
+
+.rating { display: flex; justify-content: space-between; gap: 8px; }
+.dot {
+  flex: 1; max-width: 56px; aspect-ratio: 1; border-radius: 50%; padding: 0;
+  background: transparent; border: 2px solid var(--line); color: var(--muted);
+  font-size: 1.2rem; font-weight: 700; transition: background 0.12s, border-color 0.12s, color 0.12s;
+}
+.dot.on { background: rgba(45, 212, 191, 0.18); border-color: rgba(45, 212, 191, 0.5); color: var(--accent); }
+.dot.sel { background: var(--accent); border-color: var(--accent); color: #04211d; box-shadow: 0 0 0 4px rgba(45, 212, 191, 0.25); }
+.dot.preview { border-color: rgba(45, 212, 191, 0.45); border-style: dashed; color: rgba(45, 212, 191, 0.7); }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin: 12px 0; display: flex; flex-direction: column; gap: 10px; }
 .card.warn { border-color: #a16207; }
 .setrow { display: flex; align-items: center; gap: 8px; }

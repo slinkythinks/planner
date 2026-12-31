@@ -9,13 +9,14 @@ const initial = (a: Activity): Vals =>
   Object.fromEntries(
     a.fields.map((f) => [
       f.key,
-      f.type === 'date' ? todayISO()
+      f.type === 'toggle' ? false
+        : f.type === 'date' ? todayISO()
         : f.type === 'duration' ? { h: '', m: '', s: '' }
         : f.type === 'paceInput' ? { m: '', s: '' }
         : f.type === 'sets' ? [{ name: '', sets: [{ reps: '', weight: '' }] }]
         : f.type === 'rating' ? 0
         : f.type === 'select' ? f.options![0]
-        : '',
+        : f.default ?? '',
     ])
   )
 
@@ -24,7 +25,9 @@ function serialize(a: Activity, v: Vals) {
   const out: Record<string, string | number> = {}
   for (const f of a.fields) {
     const x = v[f.key]
-    if (f.type === 'duration') { const s = durSeconds(x); out[f.label] = s ? fmtDur(s) : '' }
+    if (f.type === 'toggle') out[f.label] = x ? 'Yes' : 'No'
+    else if (f.showIf && !v[f.showIf]) out[f.label] = v[f.of!] // single day: end = start
+    else if (f.type === 'duration') { const s = durSeconds(x); out[f.label] = s ? fmtDur(s) : '' }
     else if (f.type === 'pace') {
       const d = +v[f.of!], s = durSeconds(v[f.per!])
       out[f.label] = d > 0 && s > 0 ? fmtPace(s / d) : ''
@@ -83,6 +86,22 @@ function SetEditor({ value, onChange }: { value: Ex[]; onChange: (v: Ex[]) => vo
   )
 }
 
+// Numbered circles. Hover preview only for mouse pointers, so touch screens don't get a stuck preview.
+function Rating({ value, onChange }: { value: number; onChange: (n: number) => void }) {
+  const [hover, setHover] = useState(0)
+  return (
+    <div className="rating" onPointerLeave={() => setHover(0)}>
+      {[1, 2, 3, 4, 5].map((n) => (
+        <button type="button" key={n}
+          className={'dot' + (n === value ? ' sel' : n < value ? ' on' : '') +
+            (hover && n <= hover && n !== value ? ' preview' : '')}
+          onPointerEnter={(e) => e.pointerType === 'mouse' && setHover(n)}
+          onClick={() => onChange(value === n ? 0 : n)}>{n}</button>
+      ))}
+    </div>
+  )
+}
+
 function Control({ f, v, set }: { f: Field; v: Vals; set: (k: string, x: any) => void }) {
   const x = v[f.key]
   switch (f.type) {
@@ -98,6 +117,7 @@ function Control({ f, v, set }: { f: Field; v: Vals; set: (k: string, x: any) =>
       )
     case 'text':
       return <input value={x} required={f.required} placeholder={f.placeholder}
+        onFocus={f.default ? (e) => e.target.select() : undefined}
         onChange={(e) => set(f.key, e.target.value)} />
     case 'textarea':
       return <textarea rows={f.rows ?? 4} value={x} required={f.required} placeholder={f.placeholder}
@@ -109,14 +129,7 @@ function Control({ f, v, set }: { f: Field; v: Vals; set: (k: string, x: any) =>
         </select>
       )
     case 'rating':
-      return (
-        <div className="row">
-          {[1, 2, 3, 4, 5].map((n) => (
-            <button type="button" key={n} className={'star' + (n <= x ? ' on' : '')}
-              onClick={() => set(f.key, x === n ? 0 : n)}>{n <= x ? '●' : '○'}</button>
-          ))}
-        </div>
-      )
+      return <Rating value={x} onChange={(n) => set(f.key, n)} />
     case 'duration':
       return (
         <div className="row">
@@ -148,6 +161,14 @@ function Control({ f, v, set }: { f: Field; v: Vals; set: (k: string, x: any) =>
     }
     case 'sets':
       return <SetEditor value={x} onChange={(n) => set(f.key, n)} />
+    case 'toggle':
+      return (
+        <button type="button" role="switch" aria-checked={!!x}
+          className={'switch' + (x ? ' on' : '')} onClick={() => set(f.key, !x)}>
+          <span className="knob" />
+          <span>{x ? 'Yes' : 'No'}</span>
+        </button>
+      )
   }
 }
 
@@ -185,12 +206,52 @@ export default function EntryForm({ activity, onBack, onSaved }: {
         <button type="button" className="ghost" onClick={onBack}>←</button>
         <h1>New {activity.label.toLowerCase()}</h1>
       </header>
-      {activity.fields.map((f) => (
-        <label className="field" key={f.key}>
-          <span className="lbl">{f.label}</span>
-          <Control f={f} v={v} set={set} />
-        </label>
-      ))}
+      {activity.fields.map((f, i) => {
+        const next = activity.fields[i + 1]
+        if (f.type === 'weekday') return null // rendered beside the date
+        if (f.showIf && !v[f.showIf]) return null
+        if (f.type === 'toggle' && activity.fields.some((g) => g.captionWhen === f.key)) return null // shown beside the date
+        if (f.type === 'date') {
+          const cap = f.captionWhen && v[f.captionWhen] ? f.captionOn
+            : f.caption ?? `${next?.type === 'weekday' ? next.label : 'Day'} & ${f.label.toLowerCase()}`
+          const isEnd = !!f.showIf
+          const onDate = (val: string) => {
+            set(f.key, val)
+            // keep end date from falling before the start date
+            activity.fields.forEach((g) => {
+              if (g.showIf && g.of === f.key && v[g.key] < val) set(g.key, val)
+            })
+          }
+          const tg = f.captionWhen ? activity.fields.find((g) => g.key === f.captionWhen) : undefined
+          return (
+            <div className="field" key={f.key}>
+              <div className="lblrow">
+                <span className="lbl">{cap}</span>
+                {tg && (
+                  <button type="button" role="switch" aria-checked={!!v[tg.key]}
+                    className={'switch mini' + (v[tg.key] ? ' on' : '')} onClick={() => set(tg.key, !v[tg.key])}>
+                    <span>{tg.label}</span>
+                    <span className="knob" />
+                  </button>
+                )}
+              </div>
+              <div className="datebar">
+                <div className="daybox">{dayName(v[f.key]) || '—'}</div>
+                <input type="date" value={v[f.key]} min={isEnd ? v[f.of!] : undefined}
+                  onChange={(e) => onDate(e.target.value)} />
+              </div>
+            </div>
+          )
+        }
+        // A <label> forwards stray clicks to its first button, which selected "1" on the rating
+        const Wrap = f.type === 'rating' || f.type === 'sets' || f.type === 'toggle' ? 'div' : 'label'
+        return (
+          <Wrap className="field" key={f.key}>
+            <span className="lbl">{f.label}</span>
+            <Control f={f} v={v} set={set} />
+          </Wrap>
+        )
+      })}
       <button className="primary" disabled={saving}>Save {activity.label.toLowerCase()}</button>
     </form>
   )
