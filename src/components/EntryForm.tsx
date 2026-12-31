@@ -75,6 +75,7 @@ function serialize(a: Activity, v: Vals) {
   const out: Record<string, string | number> = {}
   for (const f of a.fields) {
     const x = v[f.key]
+    if (f.type === 'hint') continue // display only, no Sheet column
     if (f.type === 'toggle') out[f.label] = x ? 'Yes' : 'No'
     else if (f.showIf && !v[f.showIf]) out[f.label] = v[f.of!] // single day: end = start
     else if (f.type === 'duration') { const s = durSeconds(x); out[f.label] = s ? fmtDur(s) : '' }
@@ -203,6 +204,8 @@ function Control({ f, v, set }: { f: Field; v: Vals; set: (k: string, x: any) =>
     }
     case 'sets':
       return <SetEditor value={x} onChange={(n) => set(f.key, n)} />
+    case 'hint':
+      return null
     case 'photos':
       return <PhotoPicker f={f} value={x} onChange={(n) => set(f.key, n)} />
     case 'toggle':
@@ -303,6 +306,12 @@ export default function EntryForm({ activity, editing, onBack, onSaved }: {
             </div>
           )
         }
+        if (f.type === 'hint')
+          return (
+            <div className="field" key={f.key}>
+              {f.lines!.map((l) => <div className="muted" key={l} style={{ lineHeight: 1.7 }}>{l}</div>)}
+            </div>
+          )
         // A <label> forwards stray clicks to its first button, which selected "1" on the rating
         const Wrap = ['rating', 'sets', 'toggle', 'photos'].includes(f.type) ? 'div' : 'label'
         return (

@@ -2,7 +2,7 @@ import { LucideIcon, NotebookPen, Footprints, Dumbbell, BookOpen, Mountain, Clap
 
 export type FieldType =
   | 'date' | 'number' | 'text' | 'textarea' | 'select'
-  | 'rating' | 'duration' | 'pace' | 'sets' | 'weekday' | 'paceInput' | 'toggle' | 'photos'
+  | 'rating' | 'duration' | 'pace' | 'sets' | 'weekday' | 'paceInput' | 'toggle' | 'photos' | 'hint'
 
 export interface Field {
   key: string
@@ -22,6 +22,7 @@ export interface Field {
   per?: string             // pace: key of the duration field
   max?: number             // photos: most photos per entry
   px?: number              // photos: longest edge after shrinking
+  lines?: string[]         // hint: read-only prompts shown in the form, never saved
 }
 
 export interface Activity {
@@ -101,6 +102,10 @@ export const activities: Activity[] = [
       { key: 'author', label: 'Author', type: 'text' },
       { key: 'date', label: 'Date finished', type: 'date' },
       { key: 'rating', label: 'Rating (1-5)', type: 'rating' },
+      {
+        key: 'prompts', label: 'Prompts', type: 'hint',
+        lines: ['1.这本书对我有什么帮助？', '2.为什么我会喜欢它？', '3.它改变了我的哪些想法？', '4.它将如何影响我的行动？'],
+      },
       { key: 'notes', label: 'Notes', type: 'textarea', placeholder: 'What did you think?' },
       { key: 'photos', label: 'Photos', type: 'photos', max: 1, px: 1200 },
     ],
