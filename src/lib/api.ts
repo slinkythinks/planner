@@ -19,3 +19,13 @@ export async function postEntry(e: Entry, pass: string) {
   const json = await res.json()
   if (!json.ok) throw new Error(json.error || 'Save failed')
 }
+
+export interface MonthTotal { month: string; runs: number; km: number }
+
+export async function fetchRunTotals(pass: string): Promise<MonthTotal[]> {
+  if (!SCRIPT_URL) throw new Error('VITE_SCRIPT_URL is not set')
+  const res = await fetch(`${SCRIPT_URL}?action=runTotals&pass=${encodeURIComponent(pass)}`)
+  const json = await res.json()
+  if (!json.ok) throw new Error(json.error || 'Could not load totals')
+  return json.totals
+}

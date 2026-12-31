@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Activity, Field, todayISO, durSeconds, fmtDur, fmtPace } from '../config/activities'
+import { Activity, Field, todayISO, durSeconds, fmtDur, fmtPace, dayName } from '../config/activities'
 import { enqueue, flush } from '../lib/queue'
 
 type Vals = Record<string, any>
@@ -11,6 +11,7 @@ const initial = (a: Activity): Vals =>
       f.key,
       f.type === 'date' ? todayISO()
         : f.type === 'duration' ? { h: '', m: '', s: '' }
+        : f.type === 'paceInput' ? { m: '', s: '' }
         : f.type === 'sets' ? [{ name: '', sets: [{ reps: '', weight: '' }] }]
         : f.type === 'rating' ? 0
         : f.type === 'select' ? f.options![0]
@@ -28,6 +29,9 @@ function serialize(a: Activity, v: Vals) {
       const d = +v[f.of!], s = durSeconds(v[f.per!])
       out[f.label] = d > 0 && s > 0 ? fmtPace(s / d) : ''
     }
+    else if (f.type === 'weekday') out[f.label] = dayName(v[f.of!])
+    else if (f.type === 'paceInput')
+      out[f.label] = x.m !== '' || x.s !== '' ? `${+x.m || 0}:${String(+x.s || 0).padStart(2, '0')}` : ''
     else if (f.type === 'number') out[f.label] = x === '' ? '' : +x
     else if (f.type === 'rating') out[f.label] = x || ''
     else if (f.type === 'sets')
@@ -123,6 +127,19 @@ function Control({ f, v, set }: { f: Field; v: Vals; set: (k: string, x: any) =>
               <span className="muted">{u}</span>
             </div>
           ))}
+        </div>
+      )
+    case 'weekday':
+      return <div className="pace">{dayName(v[f.of!]) || '—'}</div>
+    case 'paceInput':
+      return (
+        <div className="row">
+          <input inputMode="numeric" className="dur" placeholder="5" value={x.m}
+            onChange={(e) => set(f.key, { ...x, m: e.target.value })} />
+          <span className="muted">min</span>
+          <input inputMode="numeric" className="dur" placeholder="30" value={x.s}
+            onChange={(e) => set(f.key, { ...x, s: e.target.value })} />
+          <span className="muted">s /km</span>
         </div>
       )
     case 'pace': {

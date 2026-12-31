@@ -1,6 +1,6 @@
 export type FieldType =
   | 'date' | 'number' | 'text' | 'textarea' | 'select'
-  | 'rating' | 'duration' | 'pace' | 'sets'
+  | 'rating' | 'duration' | 'pace' | 'sets' | 'weekday' | 'paceInput'
 
 export interface Field {
   key: string
@@ -35,6 +35,8 @@ export const fmtDur = (total: number) => {
   const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60
   return h ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`
 }
+export const dayName = (iso: string) =>
+  iso ? new Date(iso + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long' }) : ''
 export const fmtPace = (secPerKm: number) => {
   const t = Math.round(secPerKm)
   return `${Math.floor(t / 60)}:${pad(t % 60)}`
@@ -46,9 +48,9 @@ export const activities: Activity[] = [
     id: 'run', label: 'Run', emoji: '🏃', tab: 'Runs',
     fields: [
       { key: 'date', label: 'Date', type: 'date' },
+      { key: 'day', label: 'Day', type: 'weekday', of: 'date' },
       { key: 'distance', label: 'Distance (km)', type: 'number', unit: 'km', required: true },
-      { key: 'time', label: 'Duration', type: 'duration' },
-      { key: 'pace', label: 'Pace (min/km)', type: 'pace', of: 'distance', per: 'time' },
+      { key: 'pace', label: 'Pace (min/km)', type: 'paceInput' },
       { key: 'effort', label: 'Effort (1-5)', type: 'rating' },
       { key: 'route', label: 'Route', type: 'text' },
       { key: 'notes', label: 'Notes', type: 'textarea' },
