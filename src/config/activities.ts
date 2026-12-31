@@ -64,7 +64,12 @@ export const activities: Activity[] = [
     id: 'daily', label: 'Daily record', icon: NotebookPen, color: '#e11d48', tab: 'Daily record',
     fields: [
       { key: 'date', label: 'Date', type: 'date' },
-      { key: 'notes', label: 'Notes', type: 'textarea', rows: 14, required: true, placeholder: 'How was your day?' },
+      { key: 'prompts', label: 'Prompts', type: 'hint', lines: [
+        'What was the best part of today?',
+        'What did I learn or do that I want to remember?',
+        'What would I do differently, or look forward to tomorrow?',
+      ] },
+      { key: 'notes', label: 'Notes', type: 'textarea', rows: 9, required: true, placeholder: 'How was your day?' },
       { key: 'photos', label: 'Photos', type: 'photos', max: 3, px: 1600 },
     ],
     summary: (r) => {
@@ -98,9 +103,9 @@ export const activities: Activity[] = [
   {
     id: 'book', label: 'Book', icon: BookOpen, color: '#7c3aed', tab: 'Books',
     fields: [
+      { key: 'date', label: 'Date finished', type: 'date' },
       { key: 'title', label: 'Title', type: 'text', required: true },
       { key: 'author', label: 'Author', type: 'text' },
-      { key: 'date', label: 'Date finished', type: 'date' },
       { key: 'rating', label: 'Rating (1-5)', type: 'rating' },
       {
         key: 'prompts', label: 'Prompts', type: 'hint',
@@ -114,19 +119,19 @@ export const activities: Activity[] = [
   {
     id: 'trip', label: 'Trips', icon: Mountain, color: '#2563eb', tab: 'Trips',
     fields: [
-      { key: 'title', label: 'Title', type: 'text', required: true },
       { key: 'multi', label: 'Multi-day trip', type: 'toggle' },
       { key: 'date', label: 'Start date', type: 'date', caption: 'Day & date', captionOn: 'Start day', captionWhen: 'multi' },
       { key: 'end', label: 'End date', type: 'date', caption: 'End day', showIf: 'multi', of: 'date' },
+      { key: 'title', label: 'Title', type: 'text', required: true },
       { key: 'notes', label: 'Notes', type: 'textarea', rows: 8, placeholder: 'Where, how far, who with…' },
       { key: 'photos', label: 'Photos', type: 'photos', max: 3, px: 1600 },
     ],
     summary: (r) => String(r['Title']),
   },
   {
-    // No date field: the script stamps "Logged at" on every row, which is the date recorded
     id: 'ent', label: 'Entertainment', icon: Clapperboard, color: '#ca8a04', tab: 'Entertainment',
     fields: [
+      { key: 'date', label: 'Date', type: 'date' },
       { key: 'title', label: 'Title', type: 'text', required: true, placeholder: 'Show or film' },
       { key: 'notes', label: 'Notes', type: 'textarea', rows: 8, placeholder: 'What did you think?' },
       { key: 'photos', label: 'Photos', type: 'photos', max: 1, px: 1200 },
