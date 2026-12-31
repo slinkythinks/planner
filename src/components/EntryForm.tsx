@@ -62,6 +62,7 @@ const initial = (a: Activity): Vals =>
         : f.type === 'date' ? todayISO()
         : f.type === 'duration' ? { h: '', m: '', s: '' }
         : f.type === 'paceInput' ? { m: '', s: '' }
+        : f.type === 'hoursMins' ? { h: '', m: '' }
         : f.type === 'sets' ? [{ name: '', duration: '' }]
         : f.type === 'photos' ? []
         : f.type === 'rating' ? 0
@@ -79,6 +80,10 @@ function serialize(a: Activity, v: Vals) {
     if (f.type === 'toggle') out[f.label] = x ? 'Yes' : 'No'
     else if (f.showIf && !v[f.showIf]) out[f.label] = v[f.of!] // single day: end = start
     else if (f.type === 'duration') { const s = durSeconds(x); out[f.label] = s ? fmtDur(s) : '' }
+    else if (f.type === 'hoursMins') {
+      const h = +x.h || 0, m = +x.m || 0
+      out[f.label] = h || m ? `${h}h ${m}m` : ''
+    }
     else if (f.type === 'pace') {
       const d = +v[f.of!], s = durSeconds(v[f.per!])
       out[f.label] = d > 0 && s > 0 ? fmtPace(s / d) : ''
@@ -181,6 +186,18 @@ function Control({ f, v, set }: { f: Field; v: Vals; set: (k: string, x: any) =>
               <input inputMode="numeric" className="dur" value={x[u]}
                 onChange={(e) => set(f.key, { ...x, [u]: e.target.value })} />
               <span className="muted">{u}</span>
+            </div>
+          ))}
+        </div>
+      )
+    case 'hoursMins':
+      return (
+        <div className="row">
+          {(['h', 'm'] as const).map((u) => (
+            <div className="row" key={u}>
+              <input inputMode="numeric" className="dur" value={x[u]}
+                onChange={(e) => set(f.key, { ...x, [u]: e.target.value.replace(/\D/g, '') })} />
+              <span className="muted">{u === 'h' ? 'hours' : 'mins'}</span>
             </div>
           ))}
         </div>
@@ -313,7 +330,7 @@ export default function EntryForm({ activity, editing, onBack, onSaved }: {
             </div>
           )
         // A <label> forwards stray clicks to its first button, which selected "1" on the rating
-        const Wrap = ['rating', 'sets', 'toggle', 'photos'].includes(f.type) ? 'div' : 'label'
+        const Wrap = ['rating', 'sets', 'toggle', 'photos', 'hoursMins'].includes(f.type) ? 'div' : 'label'
         return (
           <Wrap className="field" key={f.key}>
             <span className="lbl">{f.label}</span>

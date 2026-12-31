@@ -2,7 +2,7 @@ import { LucideIcon, NotebookPen, Footprints, Dumbbell, BookOpen, Mountain, Clap
 
 export type FieldType =
   | 'date' | 'number' | 'text' | 'textarea' | 'select'
-  | 'rating' | 'duration' | 'pace' | 'sets' | 'weekday' | 'paceInput' | 'toggle' | 'photos' | 'hint'
+  | 'rating' | 'duration' | 'pace' | 'sets' | 'weekday' | 'paceInput' | 'toggle' | 'photos' | 'hint' | 'hoursMins'
 
 export interface Field {
   key: string
@@ -107,6 +107,7 @@ export const activities: Activity[] = [
       { key: 'title', label: 'Title', type: 'text', required: true },
       { key: 'author', label: 'Author', type: 'text' },
       { key: 'rating', label: 'Rating (1-5)', type: 'rating' },
+      { key: 'readTime', label: 'Time read', type: 'hoursMins' },
       {
         key: 'prompts', label: 'Prompts', type: 'hint',
         lines: ['1.这本书对我有什么帮助？', '2.为什么我会喜欢它？', '3.它改变了我的哪些想法？', '4.它将如何影响我的行动？'],
