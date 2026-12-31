@@ -11,8 +11,8 @@ export default defineConfig({
         name: 'Daily Planner',
         short_name: 'Planner',
         description: 'Personal planner and journal',
-        theme_color: '#0b0f10',
-        background_color: '#0b0f10',
+        theme_color: '#f6f7f9',
+        background_color: '#f6f7f9',
         display: 'standalone',
         start_url: '/',
         icons: [

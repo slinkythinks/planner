@@ -1,3 +1,5 @@
+import { LucideIcon, NotebookPen, Footprints, Dumbbell, BookOpen, Mountain } from 'lucide-react'
+
 export type FieldType =
   | 'date' | 'number' | 'text' | 'textarea' | 'select'
   | 'rating' | 'duration' | 'pace' | 'sets' | 'weekday' | 'paceInput' | 'toggle'
@@ -23,7 +25,8 @@ export interface Field {
 export interface Activity {
   id: string
   label: string
-  emoji: string
+  icon: LucideIcon
+  color: string            // tile + form accent colour
   tab: string              // Sheet tab name
   fields: Field[]
   summary: (row: Record<string, string | number>) => string
@@ -51,7 +54,7 @@ export const fmtPace = (secPerKm: number) => {
 // ---- activity definitions: add swimming etc. here ----
 export const activities: Activity[] = [
   {
-    id: 'daily', label: 'Daily record', emoji: '📝', tab: 'Daily record',
+    id: 'daily', label: 'Daily record', icon: NotebookPen, color: '#e11d48', tab: 'Daily record',
     fields: [
       { key: 'date', label: 'Date', type: 'date' },
       { key: 'notes', label: 'Notes', type: 'textarea', rows: 14, required: true, placeholder: 'How was your day?' },
@@ -62,7 +65,7 @@ export const activities: Activity[] = [
     },
   },
   {
-    id: 'run', label: 'Run', emoji: '🏃', tab: 'Runs',
+    id: 'run', label: 'Run', icon: Footprints, color: '#0d9488', tab: 'Runs',
     fields: [
       { key: 'date', label: 'Date', type: 'date' },
       { key: 'day', label: 'Day', type: 'weekday', of: 'date' },
@@ -75,7 +78,7 @@ export const activities: Activity[] = [
     summary: (r) => `${r['Distance (km)']} km${r['Pace (min/km)'] ? ' @ ' + r['Pace (min/km)'] + '/km' : ''}`,
   },
   {
-    id: 'strength', label: 'Strength', emoji: '🏋️', tab: 'Strength',
+    id: 'strength', label: 'Strength', icon: Dumbbell, color: '#ea580c', tab: 'Strength',
     fields: [
       { key: 'date', label: 'Date', type: 'date' },
       { key: 'name', label: 'Session', type: 'text', placeholder: 'e.g. Push day' },
@@ -85,7 +88,7 @@ export const activities: Activity[] = [
     summary: (r) => String(r['Session'] || 'Session'),
   },
   {
-    id: 'book', label: 'Book', emoji: '📖', tab: 'Books',
+    id: 'book', label: 'Book', icon: BookOpen, color: '#7c3aed', tab: 'Books',
     fields: [
       { key: 'title', label: 'Title', type: 'text', required: true },
       { key: 'author', label: 'Author', type: 'text' },
@@ -96,7 +99,7 @@ export const activities: Activity[] = [
     summary: (r) => String(r['Title']),
   },
   {
-    id: 'trip', label: 'Trips', emoji: '🥾', tab: 'Trips',
+    id: 'trip', label: 'Trips', icon: Mountain, color: '#2563eb', tab: 'Trips',
     fields: [
       { key: 'title', label: 'Title', type: 'text', required: true },
       { key: 'multi', label: 'Multi-day trip', type: 'toggle' },
@@ -108,7 +111,7 @@ export const activities: Activity[] = [
   },
   // Example: swimming
   // {
-  //   id: 'swim', label: 'Swim', emoji: '🏊', tab: 'Swims',
+  //   id: 'swim', label: 'Swim', icon: Waves, color: '#0891b2', tab: 'Swims',
   //   fields: [
   //     { key: 'date', label: 'Date', type: 'date' },
   //     { key: 'distance', label: 'Distance (m)', type: 'number', unit: 'm', required: true },

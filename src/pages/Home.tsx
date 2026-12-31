@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Settings as SettingsIcon, Footprints, Clock, Check, CheckCircle2 } from 'lucide-react'
 import { activities, USER_NAME } from '../config/activities'
 import { flush, pending, recent } from '../lib/queue'
 import { fetchRunTotals, MonthTotal } from '../lib/api'
@@ -6,7 +7,12 @@ import { fetchRunTotals, MonthTotal } from '../lib/api'
 export default function Home({ onOpen, toast }: { onOpen: (id: string) => void; toast: string }) {
   const [waiting, setWaiting] = useState(0)
   const [, force] = useState(0)
-  const [totals, setTotals] = useState<MonthTotal[]>(() => JSON.parse(localStorage.getItem('runTotals') || '[]'))
+  const [totals, setTotals] = useState<MonthTotal[]>(() => {
+    try {
+      const t = JSON.parse(localStorage.getItem('runTotals') || '[]')
+      return Array.isArray(t) ? t : []
+    } catch { return [] }
+  })
 
   useEffect(() => {
     const refresh = () => {
@@ -33,20 +39,16 @@ export default function Home({ onOpen, toast }: { onOpen: (id: string) => void; 
           </div>
           <h1>{greet}, {USER_NAME}</h1>
         </div>
-        <button className="ghost" onClick={() => onOpen('settings')}>⚙️</button>
+        <button className="ghost" aria-label="Settings" onClick={() => onOpen('settings')}><SettingsIcon size={20} /></button>
       </header>
 
       <div className="grid">
         {activities.map((a) => (
-          <button key={a.id} className="tile" onClick={() => onOpen(a.id)}>
-            <span className="emoji">{a.emoji}</span>
+          <button key={a.id} className="tile" style={{ '--c': a.color } as React.CSSProperties} onClick={() => onOpen(a.id)}>
+            <span className="chip"><a.icon size={28} /></span>
             {a.label}
           </button>
         ))}
-        <button className="tile dashed"
-          onClick={() => alert('To add a new type (e.g. swimming), add an entry in src/config/activities.ts and redeploy.')}>
-          <span className="emoji">＋</span>Add type
-        </button>
       </div>
 
       {(() => {
@@ -56,7 +58,7 @@ export default function Home({ onOpen, toast }: { onOpen: (id: string) => void; 
         const name = (m: string) => new Date(m + '-01T12:00:00').toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })
         return (
           <div className="card">
-            <div className="muted">🏃 {name(key)}</div>
+            <div className="muted iconline"><Footprints size={16} color="#0d9488" /> {name(key)}</div>
             <h1>{cur.runs} {cur.runs === 1 ? 'run' : 'runs'} · {cur.km} km</h1>
             {earlier.map((t) => (
               <div className="recent" key={t.month}>
@@ -68,11 +70,15 @@ export default function Home({ onOpen, toast }: { onOpen: (id: string) => void; 
         )
       })()}
 
-      {toast && <div className="toast">✓ {toast}</div>}
+      {toast && (
+        <div className="toast" role="status" key={toast}>
+          <CheckCircle2 size={22} className="tick" /> {toast}
+        </div>
+      )}
 
       {waiting > 0 && (
         <div className="card warn">
-          ⏳ {waiting} {waiting === 1 ? 'entry' : 'entries'} waiting to sync
+          <span className="iconline"><Clock size={16} /> {waiting} {waiting === 1 ? 'entry' : 'entries'} waiting to sync</span>
           {error && <div className="muted">Last error: {error}</div>}
           <button className="ghost" onClick={() => flush()}>Retry now</button>
         </div>
@@ -83,7 +89,7 @@ export default function Home({ onOpen, toast }: { onOpen: (id: string) => void; 
           <h2>Recent</h2>
           {recent().map((r, i) => (
             <div className="recent" key={i}>
-              <span>{r.text} ✓</span>
+              <span className="iconline">{r.text} <Check size={16} color="#16a34a" strokeWidth={3} /></span>
               <span className="muted">{new Date(r.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>
             </div>
           ))}

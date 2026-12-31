@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ArrowLeft, X } from 'lucide-react'
 import { Activity, Field, todayISO, durSeconds, fmtDur, fmtPace, dayName } from '../config/activities'
 import { enqueue, flush } from '../lib/queue'
 
@@ -67,8 +68,8 @@ function SetEditor({ value, onChange }: { value: Ex[]; onChange: (v: Ex[]) => vo
               <span className="muted">×</span>
               <input inputMode="decimal" placeholder="kg" value={s.weight}
                 onChange={(e) => setSet(i, k, { weight: e.target.value })} />
-              <button type="button" className="ghost small"
-                onClick={() => upd(i, { ...ex, sets: ex.sets.filter((_, n) => n !== k) })}>✕</button>
+              <button type="button" className="ghost small" aria-label="Remove set"
+                onClick={() => upd(i, { ...ex, sets: ex.sets.filter((_, n) => n !== k) })}><X size={16} /></button>
             </div>
           ))}
           <button type="button" className="ghost"
@@ -193,7 +194,7 @@ export default function EntryForm({ activity, onBack, onSaved }: {
       id: crypto.randomUUID(),
       tab: activity.tab,
       data,
-      summary: `${activity.emoji} ${activity.summary(data)}`,
+      summary: `${activity.label}: ${activity.summary(data)}`,
       createdAt: new Date().toISOString(),
     })
     flush() // fire and forget; stays queued if offline
@@ -201,10 +202,11 @@ export default function EntryForm({ activity, onBack, onSaved }: {
   }
 
   return (
-    <form className="page" onSubmit={submit}>
+    <form className="page form" style={{ '--accent': activity.color } as React.CSSProperties} onSubmit={submit}>
       <header className="bar">
-        <button type="button" className="ghost" onClick={onBack}>←</button>
+        <button type="button" className="ghost" aria-label="Back" onClick={onBack}><ArrowLeft size={20} /></button>
         <h1>New {activity.label.toLowerCase()}</h1>
+        <span className="chip sm"><activity.icon size={20} /></span>
       </header>
       {activity.fields.map((f, i) => {
         const next = activity.fields[i + 1]
