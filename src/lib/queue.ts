@@ -1,5 +1,5 @@
 import { openDB } from 'idb'
-import { Entry, postEntry, deleteEntry } from './api'
+import { Entry, postEntry, deleteEntry, updateEntry } from './api'
 
 const dbp = openDB('planner', 1, {
   upgrade(db) { db.createObjectStore('queue', { keyPath: 'id' }) },
@@ -14,7 +14,10 @@ export async function pending(): Promise<Entry[]> {
   return (await dbp).getAll('queue')
 }
 
-export interface Recent { text: string; at: string; id?: string; tab?: string }
+export interface Recent {
+  text: string; at: string; id?: string; tab?: string
+  activityId?: string; values?: Record<string, any>
+}
 
 export function recent(): Recent[] {
   try {
@@ -23,8 +26,20 @@ export function recent(): Recent[] {
   } catch { return [] }
 }
 function remember(e: Entry) {
-  const list = [{ text: e.summary, at: e.createdAt, id: e.id, tab: e.tab }, ...recent()].slice(0, 5)
+  const list = [
+    { text: e.summary, at: e.createdAt, id: e.id, tab: e.tab, activityId: e.activityId, values: e.values },
+    ...recent(),
+  ].slice(0, 5)
   localStorage.setItem('recent', JSON.stringify(list))
+}
+
+// Updates the Sheet row first; only then updates the local copy
+export async function updateRecent(
+  id: string, tab: string, data: Record<string, string | number>, summary: string, values: Record<string, any>
+): Promise<void> {
+  await updateEntry(id, tab, data, localStorage.getItem('passphrase') || '')
+  localStorage.setItem('recent', JSON.stringify(recent().map((r) => (r.id === id ? { ...r, text: summary, values } : r))))
+  ping()
 }
 
 // Deletes the row from the Sheet first; only then forgets it locally

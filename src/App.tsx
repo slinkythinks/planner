@@ -3,11 +3,12 @@ import Home from './pages/Home'
 import Settings from './pages/Settings'
 import EntryForm from './components/EntryForm'
 import { activities } from './config/activities'
-import { flush } from './lib/queue'
+import { flush, Recent } from './lib/queue'
 
 export default function App() {
   const [view, setView] = useState('home')
   const [toast, setToast] = useState('')
+  const [edit, setEdit] = useState<Recent | null>(null)
 
   // Retry queued entries when back online or when the app returns to the foreground
   useEffect(() => {
@@ -28,14 +29,23 @@ export default function App() {
   if (activity)
     return (
       <EntryForm
+        key={edit?.id || 'new'}
         activity={activity}
-        onBack={() => setView('home')}
+        editing={edit ? { id: edit.id, tab: edit.tab!, values: edit.values! } : undefined}
+        onBack={() => { setEdit(null); setView('home') }}
         onSaved={(msg) => {
           setToast(msg)
+          setEdit(null)
           setView('home')
           setTimeout(() => setToast(''), 2500)
         }}
       />
     )
-  return <Home onOpen={setView} toast={toast} />
+  return (
+    <Home
+      onOpen={(id) => { setEdit(null); setView(id) }}
+      onEdit={(r) => { setEdit(r); setView(r.activityId!) }}
+      toast={toast}
+    />
+  )
 }

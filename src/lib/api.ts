@@ -6,6 +6,19 @@ export interface Entry {
   data: Record<string, string | number>
   summary: string
   createdAt: string
+  activityId?: string // kept so a recent entry can be reopened for editing
+  values?: Record<string, any> // raw form values
+}
+
+export async function updateEntry(id: string, tab: string, data: Record<string, string | number>, pass: string) {
+  if (!SCRIPT_URL) throw new Error('VITE_SCRIPT_URL is not set')
+  const res = await fetch(SCRIPT_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ pass, action: 'update', id, tab, data }),
+  })
+  const json = await res.json()
+  if (!json.ok) throw new Error(json.error || 'Update failed')
 }
 
 export async function postEntry(e: Entry, pass: string) {

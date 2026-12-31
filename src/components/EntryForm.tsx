@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ArrowLeft, X } from 'lucide-react'
 import { Activity, Field, todayISO, durSeconds, fmtDur, fmtPace, dayName } from '../config/activities'
-import { enqueue, flush } from '../lib/queue'
+import { enqueue, flush, updateRecent } from '../lib/queue'
 
 type Vals = Record<string, any>
 type Ex = { name: string; sets: { reps: string; weight: string }[] }
@@ -173,17 +173,27 @@ function Control({ f, v, set }: { f: Field; v: Vals; set: (k: string, x: any) =>
   }
 }
 
-export default function EntryForm({ activity, onBack, onSaved }: {
-  activity: Activity; onBack: () => void; onSaved: (msg: string) => void
+export default function EntryForm({ activity, editing, onBack, onSaved }: {
+  activity: Activity; editing?: { id: string; tab: string; values: Vals }
+  onBack: () => void; onSaved: (msg: string) => void
 }) {
-  const [v, setV] = useState<Vals>(() => initial(activity))
+  const [v, setV] = useState<Vals>(() => ({ ...initial(activity), ...(editing?.values ?? {}) }))
   const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
   const set = (k: string, x: any) => setV((p) => ({ ...p, [k]: x }))
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     setSaving(true)
+    setError('')
     const data = serialize(activity, v)
+    const summary = `${activity.label}: ${activity.summary(data)}`
+    if (editing) {
+      try { await updateRecent(editing.id, editing.tab, data, summary, v) }
+      catch (err) { setError((err as Error).message); setSaving(false); return }
+      onSaved(`${activity.label} updated`)
+      return
+    }
     // remember exercise names for autocomplete
     if (activity.id === 'strength') {
       const known = new Set<string>(JSON.parse(localStorage.getItem('exerciseNames') || '[]'))
@@ -194,8 +204,10 @@ export default function EntryForm({ activity, onBack, onSaved }: {
       id: crypto.randomUUID(),
       tab: activity.tab,
       data,
-      summary: `${activity.label}: ${activity.summary(data)}`,
+      summary,
       createdAt: new Date().toISOString(),
+      activityId: activity.id,
+      values: v,
     })
     flush() // fire and forget; stays queued if offline
     onSaved(`${activity.label} saved`)
@@ -205,7 +217,7 @@ export default function EntryForm({ activity, onBack, onSaved }: {
     <form className="page form" style={{ '--accent': activity.color } as React.CSSProperties} onSubmit={submit}>
       <header className="bar">
         <button type="button" className="ghost" aria-label="Back" onClick={onBack}><ArrowLeft size={20} /></button>
-        <h1>New {activity.label.toLowerCase()}</h1>
+        <h1>{editing ? 'Edit' : 'New'} {activity.label.toLowerCase()}</h1>
         <span className="chip sm"><activity.icon size={20} /></span>
       </header>
       {activity.fields.map((f, i) => {
@@ -254,7 +266,10 @@ export default function EntryForm({ activity, onBack, onSaved }: {
           </Wrap>
         )
       })}
-      <button className="primary" disabled={saving}>Save {activity.label.toLowerCase()}</button>
+      {error && <div className="muted">Could not save changes: {error}</div>}
+      <button className="primary" disabled={saving}>
+        {editing ? (saving ? 'Saving…' : 'Save changes') : `Save ${activity.label.toLowerCase()}`}
+      </button>
     </form>
   )
 }

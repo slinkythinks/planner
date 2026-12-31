@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
-import { Settings as SettingsIcon, Footprints, Clock, Check, CheckCircle2, Trash2 } from 'lucide-react'
+import { Settings as SettingsIcon, Footprints, Clock, Check, CheckCircle2, Trash2, Pencil } from 'lucide-react'
 import { activities, USER_NAME } from '../config/activities'
-import { flush, pending, recent, deleteRecent } from '../lib/queue'
+import { flush, pending, recent, deleteRecent, Recent } from '../lib/queue'
 import { fetchRunTotals, MonthTotal } from '../lib/api'
 
-export default function Home({ onOpen, toast }: { onOpen: (id: string) => void; toast: string }) {
+export default function Home({ onOpen, onEdit, toast }: {
+  onOpen: (id: string) => void; onEdit: (r: Recent) => void; toast: string
+}) {
   const [waiting, setWaiting] = useState(0)
   const [, force] = useState(0)
   const [confirmId, setConfirmId] = useState<string | null>(null)
@@ -109,6 +111,11 @@ export default function Home({ onOpen, toast }: { onOpen: (id: string) => void; 
               ) : (
                 <span className="iconline">
                   <span className="muted">{new Date(r.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>
+                  {r.id && r.tab && r.activityId && r.values && (
+                    <button className="ghost" aria-label="Edit entry" onClick={() => onEdit(r)}>
+                      <Pencil size={16} />
+                    </button>
+                  )}
                   {r.id && r.tab && (
                     <button className="ghost" aria-label="Delete entry" onClick={() => { setDelError(''); setConfirmId(r.id!) }}>
                       <Trash2 size={16} />
