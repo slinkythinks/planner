@@ -1,0 +1,21 @@
+export const SCRIPT_URL: string = import.meta.env.VITE_SCRIPT_URL || ''
+
+export interface Entry {
+  id: string
+  tab: string
+  data: Record<string, string | number>
+  summary: string
+  createdAt: string
+}
+
+export async function postEntry(e: Entry, pass: string) {
+  if (!SCRIPT_URL) throw new Error('VITE_SCRIPT_URL is not set')
+  // text/plain avoids a CORS preflight, which Apps Script cannot answer
+  const res = await fetch(SCRIPT_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ pass, id: e.id, tab: e.tab, data: e.data }),
+  })
+  const json = await res.json()
+  if (!json.ok) throw new Error(json.error || 'Save failed')
+}

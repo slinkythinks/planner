@@ -1,0 +1,104 @@
+export type FieldType =
+  | 'date' | 'number' | 'text' | 'textarea' | 'select'
+  | 'rating' | 'duration' | 'pace' | 'sets'
+
+export interface Field {
+  key: string
+  label: string            // also used as the column header in the Sheet
+  type: FieldType
+  unit?: string
+  options?: string[]
+  required?: boolean
+  placeholder?: string
+  of?: string              // pace: key of the distance field
+  per?: string             // pace: key of the duration field
+}
+
+export interface Activity {
+  id: string
+  label: string
+  emoji: string
+  tab: string              // Sheet tab name
+  fields: Field[]
+  summary: (row: Record<string, string | number>) => string
+}
+
+export const USER_NAME = 'Siyuan'
+
+// ---- helpers ----
+export const todayISO = () => new Date().toLocaleDateString('en-CA') // YYYY-MM-DD, local time
+const pad = (n: number) => String(n).padStart(2, '0')
+export const durSeconds = (d: { h: string; m: string; s: string }) =>
+  (+d.h || 0) * 3600 + (+d.m || 0) * 60 + (+d.s || 0)
+export const fmtDur = (total: number) => {
+  const t = Math.round(total)
+  const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60
+  return h ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`
+}
+export const fmtPace = (secPerKm: number) => {
+  const t = Math.round(secPerKm)
+  return `${Math.floor(t / 60)}:${pad(t % 60)}`
+}
+
+// ---- activity definitions: add swimming etc. here ----
+export const activities: Activity[] = [
+  {
+    id: 'run', label: 'Run', emoji: '🏃', tab: 'Runs',
+    fields: [
+      { key: 'date', label: 'Date', type: 'date' },
+      { key: 'distance', label: 'Distance (km)', type: 'number', unit: 'km', required: true },
+      { key: 'time', label: 'Duration', type: 'duration' },
+      { key: 'pace', label: 'Pace (min/km)', type: 'pace', of: 'distance', per: 'time' },
+      { key: 'effort', label: 'Effort (1-5)', type: 'rating' },
+      { key: 'route', label: 'Route', type: 'text' },
+      { key: 'notes', label: 'Notes', type: 'textarea' },
+    ],
+    summary: (r) => `${r['Distance (km)']} km${r['Pace (min/km)'] ? ' @ ' + r['Pace (min/km)'] + '/km' : ''}`,
+  },
+  {
+    id: 'strength', label: 'Strength', emoji: '🏋️', tab: 'Strength',
+    fields: [
+      { key: 'date', label: 'Date', type: 'date' },
+      { key: 'name', label: 'Session', type: 'text', placeholder: 'e.g. Push day' },
+      { key: 'exercises', label: 'Exercises', type: 'sets' },
+      { key: 'notes', label: 'Notes', type: 'textarea' },
+    ],
+    summary: (r) => String(r['Session'] || 'Session'),
+  },
+  {
+    id: 'book', label: 'Book', emoji: '📖', tab: 'Books',
+    fields: [
+      { key: 'title', label: 'Title', type: 'text', required: true },
+      { key: 'author', label: 'Author', type: 'text' },
+      { key: 'date', label: 'Date finished', type: 'date' },
+      { key: 'rating', label: 'Rating (1-5)', type: 'rating' },
+      { key: 'notes', label: 'Notes', type: 'textarea', placeholder: 'What did you think?' },
+    ],
+    summary: (r) => String(r['Title']),
+  },
+  {
+    id: 'outing', label: 'Outing', emoji: '🥾', tab: 'Outings',
+    fields: [
+      { key: 'date', label: 'Date', type: 'date' },
+      { key: 'title', label: 'Title', type: 'text', required: true },
+      { key: 'kind', label: 'Type', type: 'select', options: ['Walk', 'Hike', 'Day trip'] },
+      { key: 'location', label: 'Location', type: 'text' },
+      { key: 'distance', label: 'Distance (km)', type: 'number', unit: 'km' },
+      { key: 'time', label: 'Duration', type: 'duration' },
+      { key: 'notes', label: 'Notes', type: 'textarea' },
+    ],
+    summary: (r) => String(r['Title']),
+  },
+  // Example: swimming
+  // {
+  //   id: 'swim', label: 'Swim', emoji: '🏊', tab: 'Swims',
+  //   fields: [
+  //     { key: 'date', label: 'Date', type: 'date' },
+  //     { key: 'distance', label: 'Distance (m)', type: 'number', unit: 'm', required: true },
+  //     { key: 'time', label: 'Duration', type: 'duration' },
+  //     { key: 'stroke', label: 'Stroke', type: 'select', options: ['Freestyle', 'Breaststroke', 'Backstroke', 'Mixed'] },
+  //     { key: 'notes', label: 'Notes', type: 'textarea' },
+  //   ],
+  //   summary: (r) => `${r['Distance (m)']} m`,
+  // },
+]
