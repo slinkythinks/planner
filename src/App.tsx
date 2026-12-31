@@ -24,29 +24,40 @@ export default function App() {
     }
   }, [])
 
+  // Every forward move pushes a browser history entry, so the phone's back button
+  // (popstate) steps back one screen instead of closing the app.
+  useEffect(() => {
+    history.replaceState({ v: 'home' }, '')
+    const onPop = (e: PopStateEvent) => { setEdit(null); setView(e.state?.v || 'home') }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
+  const go = (v: string) => { history.pushState({ v }, ''); setView(v) }
+  const back = () => history.back()
+
   const activity = activities.find((a) => a.id === view)
 
-  if (view === 'archive') return <Archive onBack={() => setView('home')} />
-  if (view === 'settings') return <Settings onBack={() => setView('home')} />
+  if (view === 'archive' || view.startsWith('archive:'))
+    return <Archive typeId={view.split(':')[1] || null} onPick={(id) => go('archive:' + id)} onBack={back} />
+  if (view === 'settings') return <Settings onBack={back} />
   if (activity)
     return (
       <EntryForm
         key={edit?.id || 'new'}
         activity={activity}
         editing={edit ? { id: edit.id, tab: edit.tab!, values: edit.values! } : undefined}
-        onBack={() => { setEdit(null); setView('home') }}
+        onBack={back}
         onSaved={(msg) => {
           setToast(msg)
-          setEdit(null)
-          setView('home')
+          back()
           setTimeout(() => setToast(''), 2500)
         }}
       />
     )
   return (
     <Home
-      onOpen={(id) => { setEdit(null); setView(id) }}
-      onEdit={(r) => { setEdit(r); setView(r.activityId!) }}
+      onOpen={(id) => { setEdit(null); go(id) }}
+      onEdit={(r) => { setEdit(r); go(r.activityId!) }}
       toast={toast}
     />
   )

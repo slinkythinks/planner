@@ -53,6 +53,10 @@ export const fmtPace = (secPerKm: number) => {
   return `${Math.floor(t / 60)}:${pad(t % 60)}`
 }
 
+// Exercise names from the saved "Name: 30 mins" lines, e.g. "Bench press, Squat"
+export const exNames = (r: Record<string, string | number>) =>
+  String(r['Exercises'] || '').split('\n').map((l) => l.split(':')[0].trim()).filter(Boolean).join(', ')
+
 // ---- activity definitions: add swimming etc. here ----
 export const activities: Activity[] = [
   {
@@ -85,11 +89,10 @@ export const activities: Activity[] = [
     id: 'strength', label: 'Exercise', icon: Dumbbell, color: '#ea580c', tab: 'Strength',
     fields: [
       { key: 'date', label: 'Date', type: 'date' },
-      { key: 'name', label: 'Session', type: 'text', placeholder: 'e.g. Push day' },
       { key: 'exercises', label: 'Exercises', type: 'sets' },
       { key: 'notes', label: 'Notes', type: 'textarea' },
     ],
-    summary: (r) => String(r['Session'] || 'Session'),
+    summary: (r) => String(r['Session'] || exNames(r) || 'Exercise'),
   },
   {
     id: 'book', label: 'Book', icon: BookOpen, color: '#7c3aed', tab: 'Books',
@@ -121,6 +124,7 @@ export const activities: Activity[] = [
     fields: [
       { key: 'title', label: 'Title', type: 'text', required: true, placeholder: 'Show or film' },
       { key: 'notes', label: 'Notes', type: 'textarea', rows: 8, placeholder: 'What did you think?' },
+      { key: 'photos', label: 'Photos', type: 'photos', max: 1, px: 1200 },
     ],
     summary: (r) => String(r['Title']),
   },

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeft, Camera, ChevronDown, ChevronLeft, ChevronRight, Search } from 'lucide-react'
-import { activities, Activity } from '../config/activities'
+import { activities, Activity, exNames } from '../config/activities'
 import { fetchEntries, Row } from '../lib/api'
 import { Thumb, Viewer, driveUrl, photoIds } from '../components/Photos'
 
@@ -124,7 +124,7 @@ function describe(a: Activity, r: Row) {
         body: s('Notes'),
       }
     case 'strength':
-      return { title: s('Session') || 'Session', sub: '', body: [s('Exercises'), s('Notes')].filter(Boolean).join('\n\n') }
+      return { title: s('Session') || exNames(r) || 'Exercise', sub: '', body: [s('Exercises'), s('Notes')].filter(Boolean).join('\n\n') }
     case 'book':
       return { title: s('Title'), sub: join(s('Author'), s('Rating (1-5)') && '★ ' + s('Rating (1-5)') + '/5'), body: s('Notes') }
     default: {
@@ -202,19 +202,21 @@ function ListView({ a }: { a: Activity }) {
   )
 }
 
-export default function Archive({ onBack }: { onBack: () => void }) {
-  const [a, setA] = useState<Activity | null>(null)
+export default function Archive({ typeId, onPick, onBack }: {
+  typeId: string | null; onPick: (id: string) => void; onBack: () => void
+}) {
+  const a = activities.find((x) => x.id === typeId) || null
   return (
     <div className="page" style={a ? ({ '--c': a.color } as React.CSSProperties) : undefined}>
       <header className="bar">
-        <button className="ghost" aria-label="Back" onClick={() => (a ? setA(null) : onBack())}><ArrowLeft size={20} /></button>
+        <button className="ghost" aria-label="Back" onClick={onBack}><ArrowLeft size={20} /></button>
         <h1>{a ? a.label : 'Archive'}</h1>
         <span style={{ width: 36 }} />
       </header>
       {!a ? (
         <div className="grid">
           {activities.map((x) => (
-            <button key={x.id} className="tile" style={{ '--c': x.color } as React.CSSProperties} onClick={() => setA(x)}>
+            <button key={x.id} className="tile" style={{ '--c': x.color } as React.CSSProperties} onClick={() => onPick(x.id)}>
               <span className="chip"><x.icon size={28} /></span>
               {x.label}
             </button>

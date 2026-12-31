@@ -110,7 +110,7 @@ function SetEditor({ value, onChange }: { value: Ex[]; onChange: (v: Ex[]) => vo
           <input list="ex-names" placeholder="Exercise title" value={ex.name}
             onChange={(e) => upd(i, { ...ex, name: e.target.value })} />
           <div className="row" style={{ marginTop: 8 }}>
-            <input inputMode="decimal" className="dur" placeholder="30" value={ex.duration ?? ''}
+            <input inputMode="decimal" className="dur" value={ex.duration ?? ''}
               onChange={(e) => upd(i, { ...ex, duration: e.target.value.replace(',', '.').replace(/[^0-9.]/g, '') })} />
             <span className="muted">mins</span>
             {value.length > 1 && (
@@ -177,7 +177,7 @@ function Control({ f, v, set }: { f: Field; v: Vals; set: (k: string, x: any) =>
         <div className="row">
           {(['h', 'm', 's'] as const).map((u) => (
             <div className="row" key={u}>
-              <input inputMode="numeric" className="dur" value={x[u]} placeholder="0"
+              <input inputMode="numeric" className="dur" value={x[u]}
                 onChange={(e) => set(f.key, { ...x, [u]: e.target.value })} />
               <span className="muted">{u}</span>
             </div>
@@ -189,10 +189,10 @@ function Control({ f, v, set }: { f: Field; v: Vals; set: (k: string, x: any) =>
     case 'paceInput':
       return (
         <div className="row">
-          <input inputMode="numeric" className="dur" placeholder="5" value={x.m}
+          <input inputMode="numeric" className="dur" value={x.m}
             onChange={(e) => set(f.key, { ...x, m: e.target.value })} />
           <span className="muted">min</span>
-          <input inputMode="numeric" className="dur" placeholder="30" value={x.s}
+          <input inputMode="numeric" className="dur" value={x.s}
             onChange={(e) => set(f.key, { ...x, s: e.target.value })} />
           <span className="muted">s /km</span>
         </div>
